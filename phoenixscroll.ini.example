@@ -1,0 +1,5 @@
+[General]
+Speed=1.0
+DeadZone=10
+MaxSpeed=3200
+Marker=true

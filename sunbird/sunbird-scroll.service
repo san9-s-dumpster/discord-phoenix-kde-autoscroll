@@ -1,0 +1,10 @@
+[Unit]
+Description=Apply Sunbird scroll settings to Discord Phoenix KDE Autoscroll
+PartOf=graphical-session.target
+After=plasma-kwin_wayland.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I "%h/.local/lib/sunbird-scroll/bridge.py"
+NoNewPrivileges=yes

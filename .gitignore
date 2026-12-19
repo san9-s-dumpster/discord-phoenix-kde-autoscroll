@@ -1,0 +1,9 @@
+build/
+cmake-build-*/
+__pycache__/
+*.py[cod]
+*.so
+.cache/
+.idea/
+.vscode/
+compile_commands.json

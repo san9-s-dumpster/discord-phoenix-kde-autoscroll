@@ -1,0 +1,9 @@
+{
+    "KPlugin": {
+        "Name": "Discord Phoenix KDE Autoscroll",
+        "Description": "Middle-click autoscroll for Discord Phoenix",
+        "EnabledByDefault": false,
+        "Version": "1.1.0",
+        "License": "GPL-3.0-or-later"
+    }
+}

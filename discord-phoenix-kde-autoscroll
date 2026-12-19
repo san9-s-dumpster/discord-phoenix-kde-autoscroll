@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+target=/usr/lib/qt6/plugins/kwin/plugins/PhoenixScroll.so
+autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart/phoenix-scroll.desktop"
+bus=(qdbus6 org.kde.KWin /Plugins)
+loaded() {
+    "${bus[@]}" org.kde.KWin.Plugins.LoadedPlugins | grep -Fxq PhoenixScroll
+}
+stop() {
+    if loaded; then "${bus[@]}" org.kde.KWin.Plugins.UnloadPlugin PhoenixScroll; fi
+}
+build() {
+    cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+    cmake --build build --parallel 2
+    ctest --test-dir build --output-on-failure
+}
+case "${1:-trial}" in
+    build) build ;;
+    trial)
+        if (( EUID==0 )); then echo 'Run as your normal desktop user.' >&2; exit 1; fi
+        "${bus[@]}" org.kde.KWin.Plugins.LoadedPlugins >/dev/null || {
+            echo 'Run in Konsole inside KDE Plasma Wayland.' >&2; exit 1; }
+        build
+        stop
+        echo "Installing only $target. This does not enable autostart."
+        # Replace by rename so any mapped copy of the old plugin stays intact.
+        tmp=$(sudo mktemp "$target.XXXXXXXX")
+        sudo install -m 755 build/kwin/plugins/PhoenixScroll.so "$tmp"
+        sudo mv -fT "$tmp" "$target"
+        if [[ $("${bus[@]}" org.kde.KWin.Plugins.LoadPlugin PhoenixScroll) != true ]] || ! loaded; then
+            echo 'KWin did not load the plugin. Check your KWin version and log back in after any upgrade.' >&2
+            exit 1
+        fi
+        echo 'Discord Phoenix KDE Autoscroll loaded. Middle-click in a focused Phoenix chat, then move vertically. Esc stops it.'
+        if [[ -f $autostart ]]; then
+            echo 'Autostart preserved. If the previous version is cached, log out and back in.'
+        else
+            echo 'If it works, run bash discord-phoenix-kde-autoscroll enable'
+        fi
+        ;;
+    enable)
+        loaded || { echo 'Run bash discord-phoenix-kde-autoscroll trial first.' >&2; exit 1; }
+        mkdir -p "$(dirname "$autostart")"
+        cat > "$autostart" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Discord Phoenix KDE Autoscroll
+Comment=Load Discord Phoenix middle-click scrolling in KWin
+OnlyShowIn=KDE;
+Exec=/usr/bin/qdbus6 org.kde.KWin /Plugins org.kde.KWin.Plugins.LoadPlugin PhoenixScroll
+Terminal=false
+DESKTOP
+        echo 'Enabled for your KDE login.' ;;
+    status)
+        if loaded; then echo 'Loaded'; else echo 'Not loaded'; fi
+        if [[ -f $autostart ]]; then echo 'Autostart on'; else echo 'Autostart off'; fi ;;
+    disable|remove)
+        rm -f -- "$autostart"
+        stop || true
+        if [[ $1 == remove && -f $target ]]; then sudo rm -f -- "$target"; fi
+        echo 'Disabled. If KWin was unreachable, log out to stop the running copy.' ;;
+    *) echo 'Usage: bash discord-phoenix-kde-autoscroll {trial|enable|disable|status|remove|build}'; exit 2 ;;
+esac

@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch Discord Phoenix KDE Autoscroll settings in Sunbird
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=%h/.local/share/discord-phoenix/sunbird/storage/phoenix-scroll.json
+
+[Install]
+WantedBy=graphical-session.target
